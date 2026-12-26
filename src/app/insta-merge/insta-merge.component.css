@@ -1,0 +1,4 @@
+.insta-merge-page{min-height:calc(100vh - 138px)}
+.insta-merge-title{display:flex;align-items:center;gap:11px}
+.insta-merge-title img{width:43px;height:43px}
+@media(max-width:600px){.insta-merge-title img{width:36px;height:36px}}

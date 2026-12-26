@@ -1,0 +1,119 @@
+<main class="audio-loop-page container-md section-compact stack-lg">
+  <div class="stack">
+    <h1 class="text-title">AudioLoop</h1>
+    <p class="text-lead">Record and play back separate audio tracks.</p>
+  </div>
+
+  <section class="studio-card card" aria-label="AudioLoop recording studio">
+    <header class="card-header studio-header">
+      <div class="studio-heading">
+        <div class="studio-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18M7 7v10m10-7v4M3 9v6m18-8v10"/></svg>
+        </div>
+        <h2 class="text-subtitle">Recording tracks</h2>
+      </div>
+      <span class="badge" [class.badge-danger]="isRecording" [class.badge-success]="hasRecordedTracks && !isRecording" [class.badge-primary]="!hasRecordedTracks && !isRecording">{{ statusLabel }}</span>
+    </header>
+
+    <div class="card-body studio-content">
+      <div class="track-settings">
+        <div class="field track-picker">
+          <label class="form-label" for="track-count">Number of tracks</label>
+          <select
+            id="track-count"
+            class="select"
+            [value]="selectedTrackCount"
+            (change)="setTrackCount($event)"
+            [disabled]="hasRecordedTracks || isBusy || isRecording">
+            @for (count of trackOptions; track count) {
+              <option [value]="count" [selected]="count === selectedTrackCount">{{ count }} {{ count === 1 ? 'track' : 'tracks' }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="master-actions cluster">
+          @if (hasRecordedTracks) {
+            <span class="recorded-count text-small">{{ recordedTrackCount }} of {{ selectedTrackCount }} recorded</span>
+            <button class="btn btn-primary" type="button" (click)="playAllOnce()" [disabled]="isBusy || isRecording">Play all once</button>
+            @if (isPlaying) {
+              <button class="btn btn-subtle" type="button" (click)="stopAllPlayback()">Stop all</button>
+            }
+            <button class="btn btn-ghost" type="button" (click)="resetSession()" [disabled]="isBusy || isRecording">Clear all</button>
+          }
+        </div>
+      </div>
+
+      @if (error) {
+        <div class="alert alert-danger audio-message" role="alert">{{ error }}</div>
+      }
+
+      <section class="track-grid" aria-label="Audio tracks">
+        @for (track of tracks; track track.id; let i = $index) {
+          <article
+            class="track-card card"
+            [class.track-card-recorded]="track.audioUrl !== null"
+            [class.track-card-playing]="isTrackPlaying(track.id)"
+            [class.track-card-recording]="isRecordingTrack(track.id)"
+            [class.track-card-active]="isTrackActive(track.id)">
+            <header class="track-header">
+              <div>
+                <h3>Track {{ i + 1 }}</h3>
+                <span class="text-caption">{{ trackStatus(track) }}</span>
+              </div>
+              <span class="track-duration text-small">{{ formatTime(trackTime(track)) }}</span>
+            </header>
+
+            <div
+              class="track-waveform surface"
+              [class.track-waveform-active]="isTrackActive(track.id)"
+              [attr.aria-label]="'Waveform for track ' + (i + 1)">
+              @if (track.waveform.length > 0) {
+                @for (height of track.waveform; track $index; let barIndex = $index) {
+                  <i [style.height.%]="height" [style.animation-delay]="-((barIndex % 12) * 70) + 'ms'"></i>
+                }
+              } @else {
+                @for (bar of meterBars; track bar) {
+                  <i [style.height.%]="12 + ((bar * 31) % 55)" [style.animation-delay]="-((bar % 12) * 70) + 'ms'"></i>
+                }
+              }
+            </div>
+
+            <div class="track-actions cluster">
+              @if (isRecordingTrack(track.id)) {
+                <button class="btn btn-danger" type="button" (click)="stopTrackRecording(track.id)">Stop recording</button>
+              } @else if (track.audioUrl) {
+                <button
+                  class="btn btn-subtle"
+                  type="button"
+                  (click)="playTrackOnce(track.id)"
+                  [disabled]="isBusy || isRecording"
+                  [attr.aria-label]="isTrackPlayingOnce(track.id) ? 'Stop track ' + (i + 1) : 'Play track ' + (i + 1) + ' once'">
+                  {{ isTrackPlayingOnce(track.id) ? 'Stop' : 'Play once' }}
+                </button>
+                <button
+                  class="btn btn-subtle"
+                  type="button"
+                  (click)="playTrackLoop(track.id)"
+                  [disabled]="isBusy || isRecording"
+                  [attr.aria-label]="isTrackLooping(track.id) ? 'Stop track ' + (i + 1) + ' loop' : 'Play track ' + (i + 1) + ' loop'">
+                  {{ isTrackLooping(track.id) ? 'Stop loop' : 'Play loop' }}
+                </button>
+                <button class="btn btn-ghost btn-clear-track" type="button" (click)="clearTrack(track.id)" [disabled]="isBusy || isRecording">Clear</button>
+              } @else {
+                <button
+                  class="btn btn-primary record-button"
+                  type="button"
+                  (click)="recordTrack(track.id)"
+                  [disabled]="isBusy || isRecording"
+                  [attr.aria-label]="'Record track ' + (i + 1)">
+                  <span class="record-dot" aria-hidden="true"></span>
+                  {{ state === 'requesting' && recordingTrackId === track.id ? 'Requesting…' : state === 'processing' && recordingTrackId === track.id ? 'Preparing…' : 'Record' }}
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    </div>
+  </section>
+</main>

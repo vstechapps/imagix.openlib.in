@@ -15,6 +15,7 @@ type Layout = 'sequence' | 'side-by-side' | 'grid';
   selector: 'app-insta-merge',
   standalone: true,
   templateUrl: './insta-merge.component.html',
+  styleUrl: './insta-merge.component.css',
 })
 export class InstaMergeComponent {
   clips: Clip[] = [

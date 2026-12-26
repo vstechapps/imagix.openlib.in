@@ -93,6 +93,10 @@ body{background:#0b1120;color:#f3f6fc}
 footer{border-color:#263248}
 footer>span{color:#91a0b5}
 .footer-right b{color:#58bdf0}
+body .audio-tool-logo{background:var(--bg-elevated);color:var(--text-accent)}
+body .audio-tool-art{background:var(--bg-secondary)}
+body .audio-tool-art i{background:var(--accent-500)}
+body .audio-tool-art>span{color:var(--primary-300)}
 @media(max-width:600px){
   .topbar{border-color:#263248}
   .how-title h2{color:#f3f6fc}
