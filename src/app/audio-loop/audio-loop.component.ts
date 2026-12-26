@@ -320,7 +320,13 @@ export class AudioLoopComponent implements OnDestroy {
 
   private async ensureAudioInput(sessionId: number): Promise<boolean> {
     if (!this.stream) {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
       if (sessionId !== this.sessionId) {
         stream.getTracks().forEach((track) => track.stop());
         return false;
@@ -466,7 +472,7 @@ export class AudioLoopComponent implements OnDestroy {
     writeText(8, 'WAVE');
     writeText(12, 'fmt ');
     view.setUint32(16, 16, true);
-    view.setUint16(20, 3, true);
+    view.setUint16(20, 1, true);
     view.setUint16(22, 1, true);
     view.setUint32(24, this.recordingSampleRate, true);
     view.setUint32(28, this.recordingSampleRate * bytesPerSample, true);
@@ -478,7 +484,8 @@ export class AudioLoopComponent implements OnDestroy {
     let offset = 44;
     for (const chunk of this.recordedChunks) {
       for (const sample of chunk) {
-        view.setFloat32(offset, sample, true);
+        const bounded = Math.max(-1, Math.min(1, sample));
+        view.setInt32(offset, bounded < 0 ? bounded * 0x80000000 : bounded * 0x7fffffff, true);
         offset += bytesPerSample;
       }
     }
