@@ -456,7 +456,7 @@ export class AudioLoopComponent implements OnDestroy {
   }
 
   private createWaveFile(): Blob {
-    const bytesPerSample = 4;
+    const bytesPerSample = 3;
     const dataSize = this.recordedFrameCount * bytesPerSample;
     if (dataSize === 0 || this.recordingSampleRate === 0) {
       throw new Error('No audio was captured. Check your microphone and try again.');
@@ -477,7 +477,7 @@ export class AudioLoopComponent implements OnDestroy {
     view.setUint32(24, this.recordingSampleRate, true);
     view.setUint32(28, this.recordingSampleRate * bytesPerSample, true);
     view.setUint16(32, bytesPerSample, true);
-    view.setUint16(34, 32, true);
+    view.setUint16(34, 24, true);
     writeText(36, 'data');
     view.setUint32(40, dataSize, true);
 
@@ -485,7 +485,13 @@ export class AudioLoopComponent implements OnDestroy {
     for (const chunk of this.recordedChunks) {
       for (const sample of chunk) {
         const bounded = Math.max(-1, Math.min(1, sample));
-        view.setInt32(offset, bounded < 0 ? bounded * 0x80000000 : bounded * 0x7fffffff, true);
+        const value = bounded < 0
+          ? Math.round(bounded * 0x800000)
+          : Math.round(bounded * 0x7fffff);
+        const unsigned = value < 0 ? value + 0x1000000 : value;
+        view.setUint8(offset, unsigned & 0xff);
+        view.setUint8(offset + 1, (unsigned >> 8) & 0xff);
+        view.setUint8(offset + 2, (unsigned >> 16) & 0xff);
         offset += bytesPerSample;
       }
     }
